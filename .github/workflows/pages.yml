@@ -1,0 +1,43 @@
+name: Deploy DJ v9 to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Extract site archive
+        shell: bash
+        run: |
+          set -e
+          mkdir -p _site _extract
+          unzip -o plataforma-dj-v9-2026-12-22.zip -d _extract
+          if [ -f _extract/index.html ]; then
+            cp -a _extract/. _site/
+          else
+            idx=$(find _extract -name index.html -print -quit)
+            test -n "$idx"
+            cp -a "$(dirname "$idx")/." _site/
+          fi
+          ls -la _site
+          test -f _site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
